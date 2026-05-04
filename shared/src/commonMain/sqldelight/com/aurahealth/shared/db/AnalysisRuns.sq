@@ -1,0 +1,39 @@
+CREATE TABLE analysis_runs (
+    id TEXT NOT NULL PRIMARY KEY,
+    completed_at_epoch_millis INTEGER NOT NULL,
+    guidance_name TEXT NOT NULL,            -- 'ALL_CLEAR' | 'ATTENTION'
+    headline TEXT NOT NULL,
+    summary_text TEXT NOT NULL,
+    health_metrics_csv TEXT
+);
+
+CREATE TABLE analysis_run_logs (
+    run_id TEXT NOT NULL,
+    log_id TEXT NOT NULL,
+    PRIMARY KEY (run_id, log_id),
+    FOREIGN KEY (run_id) REFERENCES analysis_runs(id) ON DELETE CASCADE
+);
+
+selectAll:
+SELECT * FROM analysis_runs ORDER BY completed_at_epoch_millis DESC;
+
+selectById:
+SELECT * FROM analysis_runs WHERE id = :id;
+
+upsertRun:
+INSERT OR REPLACE INTO analysis_runs (
+    id, completed_at_epoch_millis, guidance_name, headline, summary_text, health_metrics_csv
+)
+VALUES (?, ?, ?, ?, ?, ?);
+
+deleteRun:
+DELETE FROM analysis_runs WHERE id = :id;
+
+selectLogIdsForRun:
+SELECT log_id FROM analysis_run_logs WHERE run_id = :runId;
+
+addRunLog:
+INSERT OR IGNORE INTO analysis_run_logs VALUES (?, ?);
+
+removeRunLog:
+DELETE FROM analysis_run_logs WHERE run_id = :runId AND log_id = :logId;

@@ -1,0 +1,75 @@
+CREATE TABLE doctor_visits (
+    id TEXT NOT NULL PRIMARY KEY,
+    doctor_name TEXT NOT NULL,
+    visit_date_epoch_millis INTEGER NOT NULL,
+    summary TEXT NOT NULL DEFAULT '',
+    created_at_epoch_millis INTEGER NOT NULL
+);
+
+CREATE TABLE doctor_diagnoses (
+    id TEXT NOT NULL PRIMARY KEY,
+    visit_id TEXT NOT NULL,
+    label TEXT NOT NULL,
+    notes TEXT NOT NULL DEFAULT '',
+    created_at_epoch_millis INTEGER NOT NULL,
+    FOREIGN KEY (visit_id) REFERENCES doctor_visits(id) ON DELETE CASCADE
+);
+
+CREATE TABLE doctor_visit_covered_logs (
+    visit_id TEXT NOT NULL,
+    log_id TEXT NOT NULL,
+    PRIMARY KEY (visit_id, log_id),
+    FOREIGN KEY (visit_id) REFERENCES doctor_visits(id) ON DELETE CASCADE
+);
+
+CREATE TABLE doctor_diagnosis_linked_logs (
+    diagnosis_id TEXT NOT NULL,
+    log_id TEXT NOT NULL,
+    PRIMARY KEY (diagnosis_id, log_id),
+    FOREIGN KEY (diagnosis_id) REFERENCES doctor_diagnoses(id) ON DELETE CASCADE
+);
+
+selectAllVisits:
+SELECT * FROM doctor_visits ORDER BY visit_date_epoch_millis DESC;
+
+selectVisitById:
+SELECT * FROM doctor_visits WHERE id = :id;
+
+upsertVisit:
+INSERT OR REPLACE INTO doctor_visits (
+    id, doctor_name, visit_date_epoch_millis, summary, created_at_epoch_millis
+)
+VALUES (?, ?, ?, ?, ?);
+
+deleteVisit:
+DELETE FROM doctor_visits WHERE id = :id;
+
+selectDiagnosesForVisit:
+SELECT * FROM doctor_diagnoses WHERE visit_id = :visitId;
+
+upsertDiagnosis:
+INSERT OR REPLACE INTO doctor_diagnoses (
+    id, visit_id, label, notes, created_at_epoch_millis
+)
+VALUES (?, ?, ?, ?, ?);
+
+deleteDiagnosis:
+DELETE FROM doctor_diagnoses WHERE id = :id;
+
+selectCoveredLogIdsForVisit:
+SELECT log_id FROM doctor_visit_covered_logs WHERE visit_id = :visitId;
+
+addCoveredLog:
+INSERT OR IGNORE INTO doctor_visit_covered_logs VALUES (?, ?);
+
+removeCoveredLog:
+DELETE FROM doctor_visit_covered_logs WHERE visit_id = :visitId AND log_id = :logId;
+
+selectLinkedLogIdsForDiagnosis:
+SELECT log_id FROM doctor_diagnosis_linked_logs WHERE diagnosis_id = :diagnosisId;
+
+addLinkedLog:
+INSERT OR IGNORE INTO doctor_diagnosis_linked_logs VALUES (?, ?);
+
+removeLinkedLog:
+DELETE FROM doctor_diagnosis_linked_logs WHERE diagnosis_id = :diagnosisId AND log_id = :logId;

@@ -1,0 +1,52 @@
+CREATE TABLE symptom_logs (
+    id TEXT NOT NULL PRIMARY KEY,
+    symptom_name TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    start_epoch_millis INTEGER NOT NULL,
+    end_epoch_millis INTEGER,
+    severity INTEGER NOT NULL,
+    medication TEXT NOT NULL DEFAULT '',
+    context_tags_csv TEXT NOT NULL DEFAULT '',
+    notes TEXT NOT NULL DEFAULT '',
+    created_at_epoch_millis INTEGER NOT NULL,
+    location_latitude REAL,
+    location_longitude REAL,
+    location_name TEXT,
+    weather_code INTEGER,
+    weather_description TEXT,
+    temperature_celsius REAL,
+    humidity_percent INTEGER,
+    pressure_hpa REAL,
+    air_quality_index INTEGER,
+    diagnosis_id TEXT
+);
+
+CREATE INDEX symptom_logs_start ON symptom_logs(start_epoch_millis);
+CREATE INDEX symptom_logs_diagnosis ON symptom_logs(diagnosis_id);
+
+selectAll:
+SELECT * FROM symptom_logs ORDER BY start_epoch_millis DESC;
+
+selectById:
+SELECT * FROM symptom_logs WHERE id = :id;
+
+selectOngoing:
+SELECT * FROM symptom_logs WHERE end_epoch_millis IS NULL ORDER BY start_epoch_millis DESC;
+
+selectInRange:
+SELECT * FROM symptom_logs
+WHERE start_epoch_millis BETWEEN :from AND :to
+ORDER BY start_epoch_millis DESC;
+
+upsert:
+INSERT OR REPLACE INTO symptom_logs (
+    id, symptom_name, description, start_epoch_millis, end_epoch_millis,
+    severity, medication, context_tags_csv, notes, created_at_epoch_millis,
+    location_latitude, location_longitude, location_name,
+    weather_code, weather_description, temperature_celsius,
+    humidity_percent, pressure_hpa, air_quality_index, diagnosis_id
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM symptom_logs WHERE id = :id;

@@ -1,0 +1,22 @@
+CREATE TABLE report_archives (
+    id TEXT NOT NULL PRIMARY KEY,
+    compressed_file_name TEXT NOT NULL,
+    generated_at_epoch_millis INTEGER NOT NULL,
+    uncompressed_bytes INTEGER NOT NULL,
+    compressed_bytes INTEGER NOT NULL,
+    total_log_count INTEGER NOT NULL,
+    average_severity REAL
+);
+
+selectAll:
+SELECT * FROM report_archives ORDER BY generated_at_epoch_millis DESC;
+
+upsert:
+INSERT OR REPLACE INTO report_archives (
+    id, compressed_file_name, generated_at_epoch_millis,
+    uncompressed_bytes, compressed_bytes, total_log_count, average_severity
+)
+VALUES (?, ?, ?, ?, ?, ?, ?);
+
+deleteById:
+DELETE FROM report_archives WHERE id = :id;

@@ -1,0 +1,39 @@
+# macOS
+.DS_Store
+
+# Xcode / iOS
+build/
+DerivedData/
+*.xcuserstate
+*.xcuserdatad/
+xcuserdata/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+.swiftpm/
+
+# Gradle / Kotlin / Android
+.gradle/
+.kotlin/
+local.properties
+gradle-app.setting
+.idea/
+*.iml
+
+# Don't ignore the wrapper jar
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# KMP / SQLDelight generated
+shared/build/
+**/build/
+
+# IDE
+.vscode/
+.fleet/
+*.swp
+
+# Misc
+*.log
+.aura.local.json

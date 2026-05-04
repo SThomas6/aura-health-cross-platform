@@ -1,0 +1,22 @@
+CREATE TABLE symptom_photos (
+    id TEXT NOT NULL PRIMARY KEY,
+    symptom_log_id TEXT NOT NULL,
+    storage_file_name TEXT NOT NULL,
+    created_at_epoch_millis INTEGER NOT NULL,
+    FOREIGN KEY (symptom_log_id) REFERENCES symptom_logs(id) ON DELETE CASCADE
+);
+
+CREATE INDEX symptom_photos_log ON symptom_photos(symptom_log_id);
+
+selectForLog:
+SELECT * FROM symptom_photos WHERE symptom_log_id = :logId ORDER BY created_at_epoch_millis;
+
+insert:
+INSERT INTO symptom_photos (id, symptom_log_id, storage_file_name, created_at_epoch_millis)
+VALUES (?, ?, ?, ?);
+
+deleteById:
+DELETE FROM symptom_photos WHERE id = :id;
+
+deleteForLog:
+DELETE FROM symptom_photos WHERE symptom_log_id = :logId;

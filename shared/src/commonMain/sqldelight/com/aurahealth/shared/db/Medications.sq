@@ -1,0 +1,54 @@
+CREATE TABLE medication_reminders (
+    id TEXT NOT NULL PRIMARY KEY,
+    name TEXT NOT NULL,
+    dosage TEXT NOT NULL,
+    frequency_kind TEXT NOT NULL,         -- 'DAILY' | 'WEEKLY' | 'ONE_OFF'
+    time_of_day_minutes INTEGER NOT NULL,
+    days_of_week_mask INTEGER NOT NULL DEFAULT 0,
+    one_off_at_epoch_millis INTEGER,
+    enabled INTEGER NOT NULL DEFAULT 1,
+    created_at_epoch_millis INTEGER NOT NULL
+);
+
+CREATE TABLE medication_dose_events (
+    id TEXT NOT NULL PRIMARY KEY,
+    medication_id TEXT NOT NULL,
+    scheduled_at_epoch_millis INTEGER NOT NULL,
+    status TEXT NOT NULL,                  -- 'PENDING' | 'TAKEN' | 'SNOOZED' | 'MISSED'
+    acted_at_epoch_millis INTEGER NOT NULL,
+    FOREIGN KEY (medication_id) REFERENCES medication_reminders(id) ON DELETE CASCADE
+);
+
+CREATE INDEX medication_dose_events_scheduled ON medication_dose_events(scheduled_at_epoch_millis);
+
+selectAllReminders:
+SELECT * FROM medication_reminders ORDER BY time_of_day_minutes;
+
+selectReminderById:
+SELECT * FROM medication_reminders WHERE id = :id;
+
+upsertReminder:
+INSERT OR REPLACE INTO medication_reminders (
+    id, name, dosage, frequency_kind, time_of_day_minutes,
+    days_of_week_mask, one_off_at_epoch_millis, enabled, created_at_epoch_millis
+)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+deleteReminder:
+DELETE FROM medication_reminders WHERE id = :id;
+
+selectEventsForRange:
+SELECT * FROM medication_dose_events
+WHERE scheduled_at_epoch_millis BETWEEN :from AND :to
+ORDER BY scheduled_at_epoch_millis DESC;
+
+insertEvent:
+INSERT INTO medication_dose_events (
+    id, medication_id, scheduled_at_epoch_millis, status, acted_at_epoch_millis
+)
+VALUES (?, ?, ?, ?, ?);
+
+updateEventStatus:
+UPDATE medication_dose_events
+SET status = :status, acted_at_epoch_millis = :actedAt
+WHERE id = :id;
