@@ -130,45 +130,10 @@ struct SymptomDetailView: View {
         }
     }
 
-    // MARK: - Photos (placeholder; real PhotoKit wiring in Phase 3)
+    // MARK: - Photos
 
     private var photoGallerySection: some View {
-        VStack(alignment: .leading, spacing: AuraSpacing.sm) {
-            Text("Photos")
-                .font(AuraType.footnote)
-                .foregroundStyle(AuraPalette.onSurfaceVariant)
-            if log.photoIds.isEmpty {
-                HStack {
-                    Image(systemName: "camera")
-                        .foregroundStyle(AuraPalette.onSurfaceVariant)
-                    Text("No photos attached.")
-                        .font(AuraType.subheadline)
-                        .foregroundStyle(AuraPalette.onSurfaceVariant)
-                    Spacer()
-                }
-                .padding(AuraSpacing.md)
-                .background(
-                    RoundedRectangle(cornerRadius: AuraRadius.md, style: .continuous)
-                        .fill(AuraPalette.surfaceVariant.opacity(0.45))
-                )
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        ForEach(log.photoIds, id: \.self) { _ in
-                            RoundedRectangle(cornerRadius: AuraRadius.md, style: .continuous)
-                                .fill(AuraPalette.surfaceVariant.opacity(0.6))
-                                .frame(width: 100, height: 100)
-                                .overlay(
-                                    Image(systemName: "photo")
-                                        .font(.title2)
-                                        .foregroundStyle(AuraPalette.onSurfaceVariant)
-                                )
-                        }
-                    }
-                }
-                .scrollClipDisabled()
-            }
-        }
+        PhotoGallery(photoIds: log.photoIds)
     }
 
     // MARK: - Action buttons

@@ -26,11 +26,22 @@ final class SymptomStore {
     }
 
     func upsert(_ log: SymptomLog) {
+        // If editing an existing log, find any photos that were attached
+        // before but aren't anymore — delete their encrypted files so we
+        // don't leak storage.
+        if let prev = logs.first(where: { $0.id == log.id }) {
+            let removed = Set(prev.photoIds).subtracting(log.photoIds)
+            PhotoService.shared.deleteAll(ids: Array(removed))
+        }
         repo.upsert(log: log.asShared)
         Task { await reload() }
     }
 
     func delete(_ id: UUID) {
+        // Delete encrypted photo files before the cascade clears the rows.
+        if let log = logs.first(where: { $0.id == id }) {
+            PhotoService.shared.deleteAll(ids: log.photoIds)
+        }
         repo.delete(id: id.uuidString)
         Task { await reload() }
     }
@@ -254,4 +265,5 @@ extension EnvironmentValues {
     @Entry var medicationStore: MedicationStore = MedicationStore()
     @Entry var analysisStore: AnalysisStore = AnalysisStore()
     @Entry var healthConditionStore: HealthConditionStore = HealthConditionStore()
+    @Entry var healthMetricStore: HealthMetricStore = HealthMetricStore()
 }

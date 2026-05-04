@@ -1,13 +1,12 @@
 import SwiftUI
 
-/// Apple Health (HealthKit) integration settings — extracted from
-/// SettingsView and rebuilt to match Android's master toggle / per-category
-/// grouping / per-row Grant pattern.
+/// Apple Health (HealthKit) integration settings, wired to `HealthMetricStore`.
+/// Mirrors Android's master toggle / per-category grouping / per-row Grant
+/// pattern, but the underlying truth is iOS HealthKit authorization status.
 struct HealthDataSettingsView: View {
-    @State private var connected = true
+    @Environment(\.healthMetricStore) private var healthMetricStore
+
     @State private var includeInAnalysis = true
-    @State private var enabled: Set<HealthMetric> = [.steps, .heartRate, .sleep]
-    @State private var granted: Set<HealthMetric> = [.steps, .heartRate, .sleep]
 
     private struct Category {
         let title: String
@@ -20,6 +19,8 @@ struct HealthDataSettingsView: View {
         Category(title: "Body", metrics: [.weight, .bodyFat]),
         Category(title: "Sleep", metrics: [.sleep])
     ]
+
+    private var connected: Bool { healthMetricStore.hasGrantedAnyPermission }
 
     var body: some View {
         ScrollView {
@@ -56,16 +57,16 @@ struct HealthDataSettingsView: View {
     private var masterCard: some View {
         VStack(alignment: .leading, spacing: AuraSpacing.sm) {
             HStack(spacing: 6) {
-                Image(systemName: connected ? "checkmark.seal.fill" : "exclamationmark.seal")
+                Image(systemName: connected ? "checkmark.seal.fill" : "xmark.seal.fill")
                     .foregroundStyle(connected ? AuraPalette.primary : AuraPalette.onSurfaceVariant)
                 Text(connected ? "Apple Health is linked" : "Not linked yet")
                     .font(AuraType.headline)
                 Spacer()
-                Button(connected ? "Disconnect" : "Connect") {
-                    connected.toggle()
+                Button(connected ? "Refresh" : "Connect") {
+                    Task { await healthMetricStore.connect() }
                 }
                 .font(AuraType.footnote)
-                .foregroundStyle(connected ? AuraPalette.error : AuraPalette.primary)
+                .foregroundStyle(AuraPalette.primary)
             }
             Toggle("Include in AI analyses", isOn: $includeInAnalysis)
                 .tint(AuraPalette.primary)
@@ -88,8 +89,17 @@ struct HealthDataSettingsView: View {
                     .font(AuraType.title3)
                 Spacer()
                 Button(allEnabled ? "Deselect all" : "Select all") {
-                    if allEnabled { enabled.removeAll() }
-                    else { enabled = Set(HealthMetric.allCases) }
+                    Task {
+                        if allEnabled {
+                            for m in HealthMetric.allCases {
+                                await healthMetricStore.setEnabled(m, false)
+                            }
+                        } else {
+                            for m in HealthMetric.allCases {
+                                await healthMetricStore.setEnabled(m, true)
+                            }
+                        }
+                    }
                 }
                 .font(AuraType.footnote)
                 .foregroundStyle(AuraPalette.primary)
@@ -121,29 +131,23 @@ struct HealthDataSettingsView: View {
     }
 
     private func metricRow(_ m: HealthMetric) -> some View {
-        HStack(spacing: AuraSpacing.sm) {
+        let isEnabled = healthMetricStore.enabledMetrics.contains(m)
+        return HStack(spacing: AuraSpacing.sm) {
             Image(systemName: m.symbolName)
                 .foregroundStyle(AuraPalette.primary)
                 .frame(width: 24)
             VStack(alignment: .leading, spacing: 2) {
                 Text(m.displayName)
                     .font(AuraType.body)
-                Text(rowSubtitle(m))
+                Text(rowSubtitle(m, isEnabled: isEnabled))
                     .font(AuraType.caption)
                     .foregroundStyle(AuraPalette.onSurfaceVariant)
             }
             Spacer()
-            if enabled.contains(m) && !granted.contains(m) {
-                Button("Grant") {
-                    granted.insert(m)
-                }
-                .font(AuraType.footnote)
-                .foregroundStyle(AuraPalette.primary)
-            }
             Toggle("", isOn: Binding(
-                get: { enabled.contains(m) },
+                get: { isEnabled },
                 set: { on in
-                    if on { enabled.insert(m) } else { enabled.remove(m) }
+                    Task { await healthMetricStore.setEnabled(m, on) }
                 }
             ))
             .labelsHidden()
@@ -152,18 +156,20 @@ struct HealthDataSettingsView: View {
         .padding(AuraSpacing.md)
     }
 
-    private func rowSubtitle(_ m: HealthMetric) -> String {
-        if !enabled.contains(m) { return "Off" }
-        if !granted.contains(m) { return "Tap Grant to allow access" }
-        return "Reading from Apple Health"
+    private func rowSubtitle(_ m: HealthMetric, isEnabled: Bool) -> String {
+        if !isEnabled { return "Off" }
+        if let _ = healthMetricStore.snapshots.first(where: { $0.metric == m }) {
+            return "Reading from Apple Health"
+        }
+        return "Enabled — no data yet"
     }
 
     private var allEnabled: Bool {
-        enabled.count == HealthMetric.allCases.count
+        healthMetricStore.enabledMetrics.count == HealthMetric.allCases.count
     }
 
     private var privacyFooter: some View {
-        Text("Permissions can be revoked any time from the Health app. Aura only reads — it never writes back.")
+        Text("Permissions can be revoked any time from the Health app → Apps → Aura. Aura only reads — it never writes back.")
             .font(AuraType.caption)
             .foregroundStyle(AuraPalette.onSurfaceVariant)
             .multilineTextAlignment(.leading)

@@ -3,12 +3,13 @@ import SwiftUI
 struct HomeView: View {
     @Environment(\.navigation) private var navigation
     @Environment(\.symptomStore) private var symptomStore
+    @Environment(\.healthMetricStore) private var healthMetricStore
 
     @State private var profile = MockData.userProfile
-    @State private var metrics = MockData.metricSnapshots
     @State private var showLogSheet = false
 
     private var logs: [SymptomLog] { symptomStore.logs }
+    private var metrics: [HealthMetricSnapshot] { healthMetricStore.snapshots }
 
     private var entriesThisWeek: Int {
         let cutoff = Calendar.current.date(byAdding: .day, value: -7, to: Date()) ?? Date()
@@ -222,12 +223,7 @@ struct HomeView: View {
     // MARK: - Helpers
 
     private func sparkline(for metric: HealthMetric) -> [ChartPoint] {
-        switch metric {
-        case .steps: return MockData.stepsSparkline
-        case .heartRate: return MockData.heartRateSparkline
-        case .sleep: return MockData.sleepSparkline
-        default: return MockData.stepsSparkline
-        }
+        healthMetricStore.sparkline(for: metric)
     }
 }
 

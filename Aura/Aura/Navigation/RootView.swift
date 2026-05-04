@@ -11,6 +11,7 @@ struct RootView: View {
     @State private var medicationStore = MedicationStore()
     @State private var analysisStore = AnalysisStore()
     @State private var healthConditionStore = HealthConditionStore()
+    @State private var healthMetricStore = HealthMetricStore()
     @State private var lockController = AppLockController()
 
     @Environment(\.scenePhase) private var scenePhase
@@ -49,7 +50,8 @@ struct RootView: View {
             async let m: () = medicationStore.load()
             async let a: () = analysisStore.load()
             async let c: () = healthConditionStore.load()
-            _ = await (s, d, m, a, c)
+            async let h: () = healthMetricStore.load()
+            _ = await (s, d, m, a, c, h)
 
             // Notification wiring — done after stores load so we can pass
             // the medication list through to rescheduleAll.
@@ -122,6 +124,7 @@ struct RootView: View {
         .environment(\.medicationStore, medicationStore)
         .environment(\.analysisStore, analysisStore)
         .environment(\.healthConditionStore, healthConditionStore)
+        .environment(\.healthMetricStore, healthMetricStore)
         .environment(\.appLockController, lockController)
     }
 }
